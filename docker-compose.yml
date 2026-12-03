@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://ledger:ledger@db:5432/ledger
+      SECRET_KEY: change-me-to-a-long-random-string-before-real-use
+      APP_URL: http://localhost:8000
+      DEV_MAILBOX: "true"        # training mailbox for reset emails; set false + SMTP_* in production
+      SEED_ON_START: "true"      # loads training data only if the database is empty
+
+volumes:
+  dbdata:
